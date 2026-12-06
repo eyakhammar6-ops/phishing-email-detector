@@ -1,6 +1,8 @@
 import csv
 import io
 import re
+from collections import Counter
+from datetime import date, timedelta
 from email.utils import parseaddr
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -59,6 +61,38 @@ def counts(user: User = Depends(get_current_user), db: Session = Depends(get_db)
         .group_by(Message.folder)
     ).all()
     return {folder: 0 for folder in FOLDERS} | {folder: n for folder, n in rows}
+
+
+@router.get("/stats")
+def stats(days: int = 14, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Numbers for the security dashboard (received mail only, not the Sent folder)."""
+    msgs = list(db.scalars(select(Message).where(Message.owner_id == user.id, Message.folder != "sent")))
+    verdicts = Counter(m.verdict for m in msgs)
+    categories = Counter(c for m in msgs for c in (m.analysis or {}).get("categories", []))
+    tracking = [(m.analysis or {}).get("tracking") or {} for m in msgs]
+
+    today = date.today()
+    timeline = {(today - timedelta(days=d)).isoformat(): {"safe": 0, "suspicious": 0, "dangerous": 0}
+                for d in range(days - 1, -1, -1)}
+    for m in msgs:
+        day = m.created_at.date().isoformat()
+        if day in timeline and m.verdict in timeline[day]:
+            timeline[day][m.verdict] += 1
+
+    threats = sorted((m for m in msgs if m.verdict != "safe"), key=lambda m: (-m.risk_score, -m.id))[:5]
+    return {
+        "total": len(msgs),
+        "verdicts": {v: verdicts.get(v, 0) for v in ("safe", "suspicious", "dangerous")},
+        "categories": dict(categories.most_common()),
+        "remote_images_blocked": sum(t.get("remote_images", 0) for t in tracking),
+        "tracking_pixels": sum(len(t.get("pixels", [])) for t in tracking),
+        "external": sum(1 for m in msgs if m.is_external),
+        "average_score": round(sum(m.risk_score for m in msgs) / len(msgs), 1) if msgs else 0,
+        "timeline": [{"day": d, **v} for d, v in timeline.items()],
+        "top_threats": [{"id": m.id, "from_name": m.from_name, "from_address": m.from_address, "subject": m.subject,
+                         "risk_score": m.risk_score, "verdict": m.verdict, "folder": m.folder,
+                         "categories": (m.analysis or {}).get("categories", [])} for m in threats],
+    }
 
 
 @router.get("/export-labels")

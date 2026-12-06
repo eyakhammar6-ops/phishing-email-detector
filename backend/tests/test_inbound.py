@@ -34,6 +34,20 @@ def test_inbound_email():
     assert "bec" in msg["analysis"]["categories"]
 
 
+def test_dashboard_stats():
+    c = TestClient(app)
+    token = c.post("/api/auth/register", json={"username": "statsuser", "display_name": "Stats User",
+                                               "password": "secret123"}).json()["token"]
+    h = {"Authorization": f"Bearer {token}"}
+    c.post("/api/inbound/email", content=RAW.replace(b"inbox1@", b"statsuser@"),
+           headers={**GOOD, "X-Envelope-To": "statsuser@phishguard.local"})
+    s = c.get("/api/messages/stats", headers=h).json()
+    assert s["total"] == 1 and s["verdicts"]["dangerous"] == 1
+    assert s["categories"].get("bec") == 1
+    assert len(s["timeline"]) == 14 and sum(d["dangerous"] for d in s["timeline"]) == 1
+    assert s["top_threats"][0]["subject"] == "Quick favor"
+
+
 def test_public_config():
     cfg = TestClient(app).get("/api/config").json()
     assert cfg["mail_domain"] == "phishguard.local" and cfg["internet_receiving"] is False

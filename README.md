@@ -7,8 +7,16 @@ look-alike domains, prompt injection and tracking pixels**.
 University project. Free and local: Python + FastAPI, SQLite, React + Tailwind, scikit-learn,
 optional local LLM with Ollama.
 
+![Reading a phishing e-mail](docs/screenshots/mail-light.png)
+
+| Security dashboard (dark mode) | AI assistant |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Assistant](docs/screenshots/mail-dark-assistant.png) |
+
 ## Features
 
+- **Modern interface**: light / dark / automatic theme, French / English, responsive (phone and desktop),
+  collapsible sidebar, security dashboard, risk gauge, new-mail notifications, keyboard shortcuts (`?`).
 - **Full mailbox**: accounts, inbox, suspicious folder, sent, trash, search, compose.
 - **Security scan of every e-mail**, with a 0–100 risk score and an explanation for each finding:
   - SPF / DKIM / DMARC failures, Reply-To tricks, colleague impersonation (BEC)

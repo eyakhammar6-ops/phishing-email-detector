@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ShieldCheck } from 'lucide-react'
 import { api, getToken, setToken } from './api.js'
 import Login from './components/Login.jsx'
 import Mailbox from './components/Mailbox.jsx'
@@ -20,7 +21,11 @@ export default function App() {
   }, [])
 
   if (loading) {
-    return <div className="flex h-full items-center justify-center text-slate-500">Loading…</div>
+    return (
+      <div className="flex h-full items-center justify-center">
+        <ShieldCheck className="h-10 w-10 animate-pulse text-indigo-500" />
+      </div>
+    )
   }
   if (!user) return <Login onLogin={setUser} />
 
@@ -28,7 +33,7 @@ export default function App() {
     <Mailbox
       user={user}
       onUserChange={setUser}
-      onLogout={() => { setToken(null); setUser(null) }}
+      onLogout={() => { setToken(null); setUser(null); document.title = 'PhishGuard Mail' }}
     />
   )
 }
