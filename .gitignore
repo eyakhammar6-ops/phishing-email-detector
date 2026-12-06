@@ -1,0 +1,26 @@
+# Secrets and local data - never commit
+.env
+backend/.env
+backend/.secret_key
+backend/phishguard.db
+backend/models/
+*.db
+
+# Datasets (large, contain real malicious e-mails)
+ml/data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
